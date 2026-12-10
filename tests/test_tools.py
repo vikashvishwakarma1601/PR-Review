@@ -1,3 +1,4 @@
+import logging
 from unittest.mock import MagicMock
 
 import pytest
@@ -92,6 +93,25 @@ def test_list_files_filters_by_prefix_and_truncates(tools):
     clipped = _tool_named(built, "list_files").invoke({"prefix": ""})
     assert len(clipped) > MAX_CHARS
     assert clipped.endswith("\n...[truncated]")
+
+
+def test_each_tool_logs_its_name_when_called(tools, caplog):
+    gh, built = tools
+    gh.get_file_text.return_value = "a\n"
+    gh.search_code.return_value = []
+    gh.list_tree.return_value = []
+    gh.get_check_runs.return_value = []
+
+    with caplog.at_level(logging.INFO, logger="src.agents.tools"):
+        _tool_named(built, "read_file").invoke({"path": "src/x.py"})
+        _tool_named(built, "search_code").invoke({"query": "cap_inline_comments"})
+        _tool_named(built, "list_files").invoke({"prefix": "tests/"})
+        _tool_named(built, "get_ci_status").invoke({})
+
+    assert "tool called: read_file path=src/x.py" in caplog.text
+    assert "tool called: search_code query=cap_inline_comments" in caplog.text
+    assert "tool called: list_files prefix=tests/" in caplog.text
+    assert "tool called: get_ci_status ref=beef" in caplog.text
 
 
 def test_get_ci_status_formats_runs_or_empty_message(tools):

@@ -96,3 +96,10 @@ class GithubClient:
     def list_tree(self, owner: str, repo: str, ref: str) -> list[str]:
         data = self._get(f"/repos/{owner}/{repo}/git/trees/{ref}", {"recursive": "1"})
         return [e["path"] for e in data["tree"] if e["type"] == "blob"]
+
+    def get_check_runs(self, owner: str, repo: str, ref: str) -> list[dict]:
+        data = self._get(
+            f"/repos/{owner}/{repo}/commits/{ref}/check-runs",
+            {"per_page": 100},
+        )
+        return data.get("check_runs", [])
