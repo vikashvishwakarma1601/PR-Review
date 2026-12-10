@@ -3,6 +3,7 @@ import logging
 from src.github.client import GithubClient
 from src.github.diff import commentable_lines
 from src.github.formatter import build_review_payload
+from src.review.limits import cap_inline_comments
 from src.review.reviewer import review_pull_request
 from src.schema import ReviewComment
 
@@ -16,6 +17,9 @@ def review_and_post(gh: GithubClient, llm, owner: str, repo: str, number: int) -
         return {"pull_number": number, "status": "skipped"}
 
     draft = review_pull_request(llm, gh, pr)
+    draft = draft.model_copy(
+        update={"comments": cap_inline_comments(draft.comments)}
+    )
     valid_lines = {f.filename: commentable_lines(f.patch) for f in pr.files}
     inline: list[ReviewComment] = []
     unplaced: list[ReviewComment] = []
