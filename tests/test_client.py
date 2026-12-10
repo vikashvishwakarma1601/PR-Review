@@ -151,6 +151,26 @@ def test_search_code_scopes_query_to_repository(gh):
     )
 
 
+def test_get_check_runs_returns_runs_for_commit(gh):
+    gh.session.get.return_value = _json_response(
+        {
+            "total_count": 1,
+            "check_runs": [
+                {"name": "unit", "status": "completed", "conclusion": "success"}
+            ],
+        }
+    )
+
+    runs = gh.get_check_runs("acme", "app", "abc")
+
+    assert runs == [{"name": "unit", "status": "completed", "conclusion": "success"}]
+    gh.session.get.assert_called_once_with(
+        "https://api.example.com/repos/acme/app/commits/abc/check-runs",
+        params={"per_page": 100},
+        timeout=30,
+    )
+
+
 def test_list_tree_returns_blob_paths_only(gh):
     gh.session.get.return_value = _json_response(
         {

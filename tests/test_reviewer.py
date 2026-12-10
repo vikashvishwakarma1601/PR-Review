@@ -1,3 +1,4 @@
+import logging
 from unittest.mock import MagicMock, patch
 
 from src.review.reviewer import (
@@ -69,6 +70,25 @@ def test_review_pull_request_returns_agent_structured_response(mock_create_agent
     user_message = invoke_args["messages"][0]["content"]
     assert "Pull request #99" in user_message
     assert '<file path="x.py">' in user_message
+
+
+@patch("src.review.reviewer.create_agent")
+def test_review_pull_request_logs_tool_call_names(mock_create_agent, caplog):
+    pr = _pr(files=[FileDiff(filename="x.py", patch="+change")])
+    draft = ReviewDraft(summary="OK.", verdict="APPROVE", comments=[])
+    agent = MagicMock()
+    agent.invoke.return_value = {
+        "structured_response": draft,
+        "messages": [
+            {"tool_calls": [{"name": "read_file"}, {"name": "list_files"}]}
+        ],
+    }
+    mock_create_agent.return_value = agent
+
+    with caplog.at_level(logging.INFO, logger="src.review.reviewer"):
+        review_pull_request(MagicMock(), MagicMock(), pr)
+
+    assert "review tool calls: read_file, list_files" in caplog.text
 
 
 @patch("src.review.reviewer.ChatOpenAI")

@@ -100,7 +100,7 @@ flowchart TD
 
 Tool output is cut at 8,000 characters. The prompt asks for about 8 tool calls and treats the pull request text and tool output as untrusted.
 
-`get_ci_status` calls `GithubClient.get_check_runs`. That method is not implemented on the client. Invoking the tool raises `AttributeError`. The other three tools are implemented and catch `requests.HTTPError`, returning an `error: ...` string the model can read.
+`get_ci_status` calls `GithubClient.get_check_runs`, which reads check runs for the head commit. All four tools catch `requests.HTTPError` and return an `error: ...` string the model can read. Each tool logs `tool called:` when it runs.
 
 The CLI logs whatever `review_and_post()` returns. A posted review logs the response object. A skip logs the skip dict. `list_open_pull_request()` supplies the numbers when the CLI is called without one, and that list includes every open pull request, including drafts.
 
@@ -144,5 +144,5 @@ The verdict is written into the summary. The posted event is always `COMMENT`, s
 - A failed or skipped review is not retried.
 - The webhook owner is the pull request author. The CLI owner is the argument you pass.
 - `search_code` searches the default branch. `read_file` and `list_files` read the head commit.
-- `get_ci_status` calls a client method that is not implemented.
+- `get_ci_status` reads check runs for the head commit. A repository with no checks returns `no checks`.
 - `GITHUB_ENDPOINT` has no default. The client fails if it is unset.
